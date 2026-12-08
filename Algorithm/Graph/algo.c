@@ -512,8 +512,30 @@ void dijkstraSort(char srcNode) {
 
 ////////////////        Kruskals Algo         ////////////////////
 
+/*
+ * Union-Find helpers:
+ * parent[i] = which "group/component" node i belongs to.
+ * If two nodes already share the same root, adding an edge between them
+ * would create a cycle — Kruskal must skip that edge.
+ */
+static int kruskalFind(int *parent, int node) {
+    if (parent[node] != node)
+        parent[node] = kruskalFind(parent, parent[node]);
+    return parent[node];
+}
+
+static void kruskalUnion(int *parent, int a, int b) {
+    int rootA = kruskalFind(parent, a);
+    int rootB = kruskalFind(parent, b);
+
+    if (rootA != rootB)
+        parent[rootB] = rootA;
+}
+
 void kruskalsAlgo(char srcNode) {
-    int src, dest, graphWt=0;
+    int src, dest, graphWt = 0, edgesTaken = 0, i;
+    int parent[NODES_LEN];
+    int edgeWt;
 
     // Check for src graph node is present or not
     if ( -1 == graph_get_node_index(srcNode)) {
@@ -521,26 +543,50 @@ void kruskalsAlgo(char srcNode) {
         return;
     }
 
-    while(1) {
-        // update with default values
+    // Each node starts in its own component
+    for (i = 0; i < NODES_LEN; i++)
+        parent[i] = i;
+
+    printf("Kruskal MST starting...\n");
+
+    while (edgesTaken < NODES_LEN - 1) {
         src = dest = -1;
 
+        // Pick next cheapest edge that is not yet considered
         graph_get_least_weight(&src, &dest);
-        if( src != -1 && dest != -1 ) {
-            printf("Current Least weight for %c -> %c is %d\n", 
-                graph_get_node_name(src), graph_get_node_name(dest), graph_get_weight_edge(src, dest));
-            graph_set_node_visited(src, dest);
-            graphWt += graph_get_weight_edge(src, dest);
-            // TODO: Need to traverse, if graph able to traverse, then completed.
-            /*
-            if (true == graph_traverse()) {
-                printf("Graph traversing is completed, Overall weight %d\n", graphWt);
-                return;
-            }
-            */
+
+        // No unused edges left — graph may be disconnected
+        if (src == -1 || dest == -1) {
+            printf("No more edges left. MST incomplete (disconnected graph?).\n");
+            printf("Edges taken: %d, Overall weight: %d\n", edgesTaken, graphWt);
+            return;
         }
-        sleep(1);
+
+        edgeWt = graph_get_weight_edge(src, dest);
+        printf("Considering edge %c <-> %c (weight %d)\n",
+            graph_get_node_name(src), graph_get_node_name(dest), edgeWt);
+
+        // Always mark edge considered (both directions) so we don't pick it again
+        graph_set_node_visited(src, dest);
+
+        // Same component already? Adding this edge would form a cycle → skip
+        if (kruskalFind(parent, src) == kruskalFind(parent, dest)) {
+            printf("  Skip: %c and %c already connected (would form cycle)\n",
+                graph_get_node_name(src), graph_get_node_name(dest));
+            printf("\n");
+            continue;
+        }
+
+        // Safe to take this edge into MST
+        kruskalUnion(parent, src, dest);
+        graphWt += edgeWt;
+        edgesTaken++;
+        printf("  Take:  %c <-> %c | edges in MST: %d | total weight: %d\n",
+            graph_get_node_name(src), graph_get_node_name(dest), edgesTaken, graphWt);
+        printf("\n");
     }
+
+    printf("Kruskal completed. MST has %d edges, Overall weight %d\n", edgesTaken, graphWt);
     return;
 }
 

@@ -63,7 +63,8 @@ bool graph_check_edge(char , char );
 int graph_get_weight_edge(int , int );
 bool graph_check_node_visited(int , int );
 bool graph_set_node_visited(int , int );
-void graph_get_least_weight();
+void graph_get_least_weight(int *, int*);
+bool graph_traverse(int );
 void graph_print();
 
 /// Algo functions

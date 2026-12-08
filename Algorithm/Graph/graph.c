@@ -169,7 +169,12 @@ bool graph_set_node_visited(int src, int dest) {
         return false;
     }
 
+    // Undirected edges are stored both ways; mark both so the same edge
+    // is not picked again as dest -> src with the same weight.
     Gph1[src].visitedNode[dest] = 1;
+    if (true == graph_check_edge(graph_get_node_name(dest), graph_get_node_name(src))) {
+        Gph1[dest].visitedNode[src] = 1;
+    }
     return true;
 }
 
@@ -180,7 +185,7 @@ void graph_get_least_weight(int *srcPtr, int *destPtr) {
     
     for(i=0; i<NODES_LEN; i++) {
         for(j=0; j<NODES_LEN; j++) {
-            // checks for edge b/w i -> j and also, node check is not taken place.
+            // checks for edge b/w i -> j and also, already vertex is visited or not
             if ((true == graph_check_edge(graph_get_node_name(i), graph_get_node_name(j)) 
                 && false == graph_check_node_visited(i, j))) {
 		        // check for weight of edge is lower than, lwrWt
@@ -194,6 +199,44 @@ void graph_get_least_weight(int *srcPtr, int *destPtr) {
 	        }
 	    }
     }
+}
+
+void graph_iterate(bool *visitedNodePtr, int srcNodeIdx) {
+    int i;
+
+    // Check for nodeIdx is legit or not.
+    if(-1 == graph_get_node_name(srcNodeIdx)) {
+        printf("Invalid node index: %d, returning from here\n", srcNodeIdx);
+        return;
+    }
+
+    sleep(1);
+    // Iterate over the nodes which are connected to nodeIdx
+    printf("Iterate: src node [%c]\n", graph_get_node_name(srcNodeIdx));
+    for(i=0; i < NODES_LEN; i++) {
+        // check for vertex is already visited or not.
+        // Only considering
+        if (graph_check_node_visited(srcNodeIdx, i)
+        && graph_check_edge(graph_get_node_name(srcNodeIdx), graph_get_node_name(i)) ) {
+        // && false == graph_check_node_visited(i, srcNodeIdx)) {
+
+            // This means node is already visited, marked as visited.
+            printf("Iterate: [%c] -> [%c] node visited\n", graph_get_node_name(srcNodeIdx), graph_get_node_name(i));
+            *(visitedNodePtr+srcNodeIdx) = true;
+            *(visitedNodePtr+i) = true;
+            // follow-up for the next node.
+            graph_iterate(visitedNodePtr, i);
+        }
+    }
+}
+
+bool graph_traverse(int src) {
+    bool visitedNode[NODES_LEN] = {false};
+
+    graph_iterate(visitedNode, src);
+    // This is the wrong place to call this function.... 
+    // But aiyana sare call chestunna, malli ee func create cheyadam kanna, idhi bttr. 
+    return allNodesVisited(visitedNode, NODES_LEN);
 }
 
 void graph_print() {
